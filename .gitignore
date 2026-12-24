@@ -1,0 +1,8 @@
+node_modules/
+state/
+.env
+.DS_Store
+.claude/settings.local.json
+
+# Personal profiles stay local (commit yours only to your own copy of the repo)
+profiles/mudhaven.yaml

@@ -1,0 +1,66 @@
+# Default visitor profile — the proposal every new user starts from.
+# Your own profile (profiles/<name>.yaml) only needs the keys you want to change;
+# everything else is taken from this file. Lists (scenarios, languages...) replace, not merge.
+
+name: default
+
+site:
+  url: https://your-store.example.com   # the website with your Tidio widget installed
+  password: ""                         # only for password-protected Shopify stores
+  brand: Your Store
+  description: a small online shop     # one line; grounds the shopper personas
+
+tidio:
+  tag: synthetic                       # every simulated visitor gets this tag + scenario:<id>
+
+schedule:
+  timezone: Europe/Madrid              # hours below are in this timezone
+  active_hours: "9-18"                 # visits start between 9:00 and 17:59
+  visits_per_day: [4, 6]               # random between min and max, fixed per date
+  peak: even                           # early | even | late
+
+channels:
+  chat: true                           # Tidio widget on the site
+  email: false                         # needs SMTP_* settings in .env (see README)
+
+email:
+  support_address: ""                  # the mailbox connected to your Tidio project
+
+audience:
+  timezone: Europe/Madrid              # visitors' browser timezone
+  languages:
+    - { code: en, weight: 100 }
+  devices:
+    - { name: desktop, weight: 60 }
+    - { name: iPhone 14, weight: 25 }
+    - { name: Pixel 7, weight: 15 }
+  moods: [friendly, neutral, in a hurry, curious, slightly impatient, annoyed, chatty]
+  returning_rate: 0.15                 # share of visitors that come back with saved cookies
+
+# auto = read products from the site (Shopify /products.json, otherwise links on the homepage).
+# Or list them: - { name: Blue Mug, price: "25 EUR", note: "SOLD OUT", url: /products/blue-mug }
+catalog: auto
+
+# channel: chat | email | chat_then_email. weight = how often it is picked.
+# {product} is replaced with a product from the catalog; {sold_out_product} prefers one that is sold out.
+scenarios:
+  - { id: product_question, channel: chat,  weight: 6, goal: "Asks a practical question about {product} (size, material, care, how it works)." }
+  - { id: shipping,         channel: chat,  weight: 5, goal: "Asks about shipping cost and delivery time to their country." }
+  - { id: discount_code,    channel: chat,  weight: 3, goal: "Saw a discount offer but cannot find or apply the code at checkout." }
+  - { id: sold_out,         channel: chat,  weight: 3, goal: "Wants {sold_out_product}, which looks unavailable; asks when it is back or to be notified." }
+  - { id: returns,          channel: chat,  weight: 3, goal: "Before buying {product}, asks about the return window and who pays return shipping." }
+  - { id: payment_methods,  channel: chat,  weight: 2, goal: "Asks which payment methods are accepted (card, PayPal, bank transfer, local methods)." }
+  - { id: order_status,     channel: email, weight: 4, goal: "Ordered about 10 days ago, no shipping update; asks where the order is (invents a plausible order number like #10xx)." }
+  - { id: damaged_item,     channel: email, weight: 2, goal: "{product} arrived damaged; wants a replacement or refund; slightly upset." }
+  - { id: chat_then_email,  channel: chat_then_email, weight: 3, goal: "Asks a specific question in chat (returns, custom sizes); if the answer is not satisfying, follows up by email." }
+
+browse:
+  listing: /collections/all            # page listing products; falls back to the homepage if missing
+  product_link: /products/             # substring that marks product links
+  extra_pages: [/pages/faq]            # sometimes visited before chatting
+  add_to_cart_rate: 0.3
+
+chat:
+  max_turns: 6
+  reply_timeout_s: 90                  # wait this long for Lyro/an operator before leaving
+  settle_s: 5                          # reply is complete after no change for this long

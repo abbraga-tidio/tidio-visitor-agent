@@ -1,0 +1,63 @@
+name: Simulated visitors
+
+# Fires every hour; the profile decides which hours actually have visits (outside them the run ends in seconds).
+# Setup: repo Settings → Secrets and variables → Actions
+#   Variables: PROFILE = profiles/<your-profile>.yaml
+#   Secrets:   ANTHROPIC_API_KEY (+ SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SENDER_DOMAIN if email is on; STORE_PASSWORD if needed)
+on:
+  schedule:
+    - cron: '2 * * * *'
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'Run one visit now with this scenario id (blank = run this hour''s plan)'
+        required: false
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      PROFILE: ${{ vars.PROFILE || 'profiles/default.yaml' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - name: Any visits this hour?
+        id: due
+        run: |
+          if [ -n "${{ github.event.inputs.scenario }}" ]; then echo "count=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          node src/run.js --hour --count-only | tee /dev/stderr | tail -1 | sed 's/^/count=/' >> "$GITHUB_OUTPUT"
+      - if: steps.due.outputs.count != '0'
+        run: npx playwright install --with-deps chrome
+      - if: steps.due.outputs.count != '0'
+        uses: actions/cache@v4      # saved cookies for "returning visitors" + discovered catalog
+        with:
+          path: |
+            state/browser-profiles
+            state/catalog-*.json
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+      - name: Run
+        if: steps.due.outputs.count != '0'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SENDER_DOMAIN: ${{ secrets.SENDER_DOMAIN }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          if [ -n "${{ github.event.inputs.scenario }}" ]; then
+            node src/run.js --now --scenario=${{ github.event.inputs.scenario }}
+          else
+            node src/run.js --hour
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.due.outputs.count != '0'
+        with:
+          name: run-${{ github.run_id }}
+          path: state/*.{jsonl,png}
+          if-no-files-found: ignore

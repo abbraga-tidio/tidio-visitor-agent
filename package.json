@@ -1,0 +1,20 @@
+{
+  "name": "tidio-visitor-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "plan": "node src/run.js --plan",
+    "visit": "node src/run.js --now",
+    "hourly": "node src/run.js --hour",
+    "doctor": "node src/doctor.js",
+    "discover": "node src/discover.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "dotenv": "^16.4.5",
+    "nodemailer": "^6.9.14",
+    "playwright": "^1.47.0",
+    "yaml": "^2.9.1"
+  }
+}
