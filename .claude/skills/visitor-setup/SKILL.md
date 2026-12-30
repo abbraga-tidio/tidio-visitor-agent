@@ -1,11 +1,19 @@
 ---
 name: visitor-setup
-description: Set up the Tidio visitor agent for a new user — their website, Tidio project, visit profile (channels, hours, languages, scenarios) and schedule — then verify a test conversation lands in their Tidio inbox. Use when someone runs /visitor-setup, says "set up the visitor agent", "configure it for my site", "change my visit profile", or when `npm run doctor` reports the default profile is still in use.
+description: Set up the Tidio visitor agent for a new user — their website, Tidio project, visit profile (channels, hours, languages, scenarios) and schedule — then verify a test conversation lands in their Tidio inbox. Use when someone runs /visitor-setup, says "set up the visitor agent", "configure it for my site", "change my visit profile", "set up email / Mailgun", or when `npm run doctor` reports the default profile is still in use.
 ---
 
 # Visitor agent setup
 
 Goal: in ~10 minutes the user has a profile for their site, one test conversation visible in their Tidio inbox, and an hourly schedule. Talk plainly; the user may not be technical. Ask a few questions at a time, and always show the proposed default so they can just say "ok".
+
+## Start: show the map
+Check what's already done (`.env`, `PROFILE`, their profile, `channels.email`), then open with this short map, marking finished steps, and begin the first unfinished one:
+
+> **Now (~10 min):** 1. your site and profile → 2. a test chat in your inbox → 3. hourly schedule
+> **Later (optional):** email visits with your own Mailgun (~10 min) · custom scenarios and languages · a real sending domain
+
+Give one step at a time: what to do, where to click, and what they should see. Wait for them before the next. If they came for one thing only (e.g. email), go straight to it.
 
 ## 0. Prerequisites (check, don't lecture)
 - `node -v` ≥ 20. `npm install` if `node_modules/` is missing. `npx playwright install chrome` if Chrome isn't installed.
@@ -16,13 +24,13 @@ Goal: in ~10 minutes the user has a profile for their site, one test conversatio
 Read `profiles/default.yaml` and propose it. Ask only what changes per person:
 1. Website URL (and password, if it's a locked Shopify dev store). Brand name + one-line description of what it sells.
 2. Timezone and hours visits should arrive (default 9–18), visits per day (default 4–6), peak (early/even/late).
-3. Channels: chat (default on). Email (default off) — only if they have SMTP credentials and a verified sending domain, and the support address connected to their Tidio project.
+3. Channels: chat (default on). Email: leave it off for now and say it comes later (step 4). If they want it right away, finish the chat test first.
 4. Shopper languages (default English) and visitors' timezone.
 5. Scenarios: show the default list (ids + one-line goals). Offer to drop, reweight, or add store-specific ones. Goals may use `{product}` and `{sold_out_product}`.
 
 Then run `npm run discover -- --url=<url>` and show the products found. If none are found, ask for 3–6 products and write them under `catalog:`; otherwise keep `catalog: auto`.
 
-Write `profiles/<short-name>.yaml` containing **only the keys that differ from default.yaml** (usually just `name`, `site`, `schedule` and whatever else they changed). Set `PROFILE=profiles/<short-name>.yaml` in `.env` (create it from `.env.example` if missing) and ask the user to paste their API key into `.env` themselves, or let them tell you to add it.
+Write `profiles/<short-name>.yaml` containing **only the keys that differ from default.yaml** (usually just `name`, `site`, `schedule` and whatever else they changed). Set `PROFILE=profiles/<short-name>.yaml` in `.env` (create it from `.env.example` if missing) and ask the user to paste their API key into `.env` themselves (on a Mac: `! open -e .env`), not into the chat.
 
 ## 2. Verify
 1. `npm run doctor` — fix every ✖ before going on. Read the **Tidio public key** line back to the user and ask them to compare it with Tidio → Settings → Developer → Public key. A mismatch means chats go to another project; this is the most common reason for "nothing in my inbox".
@@ -40,6 +48,18 @@ Write `profiles/<short-name>.yaml` containing **only the keys that differ from d
 > In this repo run `npm ci && npx playwright install --with-deps chrome && node src/run.js --hour`. Report the SUMMARY line. If it failed, report the error lines and the screenshot names in state/.
 
 Run it once right away and check that the SUMMARY line says `sent=1` or more on an hour with visits. If Chrome cannot start or the widget is not found in the cloud, fall back to A.
+
+## 4. Finish: what they can do later
+Recap in a few lines what now works, then offer the "later" list and ask if they want email now. Stopping here is fine; `/visitor-setup` picks up again any time.
+
+**Email visits.** Walk them through `docs/mailgun-setup.md` one step at a time. Everyone creates **their own** Mailgun account; never reuse a colleague's login or domain.
+- Once they give you the sandbox domain, fill in `SMTP_HOST`, `SMTP_PORT` and `SENDER_DOMAIN` in `.env` for them. They enter `SMTP_USER` and `SMTP_PASS` themselves. Never ask for the password or API key in chat, and never print `SMTP_PASS`; only check whether it is set.
+- Set `channels.email: true` and `email.support_address` in their profile.
+- Run `npm run doctor`. Before `npm run test-email`, confirm they clicked Mailgun's confirmation link and are ok with one real email being sent. "Accepted" is not "delivered": ask them to find it in their Tidio inbox.
+- If they use GitHub Actions, email isn't done until the five values are Actions secrets in their copy and the profile change is pushed. Ask before uploading secrets.
+
+**Custom scenarios, languages, hours:** see below.
+**Real sending domain:** last section of `docs/mailgun-setup.md`.
 
 ## Changing an existing profile later
 Edit the user's profile file, run `npm run plan` to show the effect, and `npm run doctor`. If they use GitHub Actions, the change needs to be committed and pushed to their copy.

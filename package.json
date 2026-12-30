@@ -8,6 +8,7 @@
     "visit": "node src/run.js --now",
     "hourly": "node src/run.js --hour",
     "doctor": "node src/doctor.js",
+    "test-email": "node src/test-email.js",
     "discover": "node src/discover.js"
   },
   "dependencies": {

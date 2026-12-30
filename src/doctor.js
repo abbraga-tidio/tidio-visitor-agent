@@ -71,8 +71,9 @@ if (profile.channels.chat && !process.argv.includes('--skip-browser')) {
 if (profile.channels.email) {
   console.log('\nEmail');
   const { host, user, pass, senderDomain } = config.smtp;
-  if (!host || !user || !pass || !senderDomain) fail('email channel is on but SMTP_HOST/SMTP_USER/SMTP_PASS/SENDER_DOMAIN are not all set', 'add them to .env, or set channels.email: false in the profile');
-  else if (/your-test-domain|example\./.test(senderDomain)) fail(`SENDER_DOMAIN is a placeholder (${senderDomain})`, 'use a domain verified with your SMTP provider');
+  if (!host || !user || !pass || !senderDomain) fail('email channel is on but SMTP_HOST/SMTP_USER/SMTP_PASS/SENDER_DOMAIN are not all set', 'follow docs/mailgun-setup.md, or set channels.email: false in the profile');
+  else if (!config.supportEmail) fail('email.support_address is not set in the profile', 'set it to the mailbox connected to your Tidio project');
+  else if (/your-test-domain|example\./.test(senderDomain)) fail(`SENDER_DOMAIN is a placeholder (${senderDomain})`, 'use your Mailgun sandbox domain or a domain you verified (docs/mailgun-setup.md)');
   else {
     try {
       await nodemailer.createTransport({ host, port: config.smtp.port, secure: config.smtp.port === 465, auth: { user, pass } }).verify();

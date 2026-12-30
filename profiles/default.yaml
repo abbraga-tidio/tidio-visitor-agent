@@ -21,7 +21,7 @@ schedule:
 
 channels:
   chat: true                           # Tidio widget on the site
-  email: false                         # needs SMTP_* settings in .env (see README)
+  email: false                         # needs your own Mailgun login in .env (docs/mailgun-setup.md)
 
 email:
   support_address: ""                  # the mailbox connected to your Tidio project
