@@ -26,13 +26,13 @@ export function weighted(rng, arr) {
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const humanPause = (min = 1500, max = 6000) => sleep(min + Math.random() * (max - min));
 
-// Current date/hour in the store's timezone.
+// Current date/hour/minute in the store's timezone.
 export function nowIn(tz) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false })
+    new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
       .formatToParts(new Date()).map((p) => [p.type, p.value]),
   );
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) % 24 };
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) % 24, minute: Number(parts.minute) };
 }
 
 export const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);

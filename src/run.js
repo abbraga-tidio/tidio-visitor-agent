@@ -1,5 +1,7 @@
 import { config, profile, profilePath } from './config.js';
 import { dailyPlan } from './plan.js';
+import { dueVisits } from './due.js';
+import { loadDone, saveDone } from './done.js';
 import { runVisit } from './visit.js';
 import { nowIn, sleep, log } from './util.js';
 
@@ -33,21 +35,28 @@ if (args.includes('--plan')) {
   }
   summary([await runVisit({ ...v, id: `manual-${Date.now()}` })]);
 } else if (args.includes('--hour')) {
-  // Called every hour by the scheduler: run this hour's slots, waiting until each minute.
-  const due = dailyPlan(date).filter((v) => v.hour === hour);
-  if (args.includes('--count-only')) { console.log(due.length); process.exit(0); }
-  log(`${profile.name} ${date} ${hour}:00 ${config.timezone} — ${due.length} visit(s) due`);
-  const start = Date.now();
+  // Called by the scheduler: run the visits due now, including any that earlier runs missed today.
+  const due = () => {
+    const now = nowIn(config.timezone);
+    return dueVisits(dailyPlan(now.date), now, done);
+  };
+  const done = loadDone(profile.name, date);
+  if (args.includes('--count-only')) { console.log(due().length); process.exit(0); }
+  log(`${profile.name} ${date} ${hour}:00 ${config.timezone} — ${due().length} visit(s) due`);
   const results = [];
-  for (const v of due) {
-    const wait = v.minute * 60_000 - (Date.now() - start);
+  for (let v; (v = due()[0]);) {
+    // Mark before starting: a crash loses one visit instead of sending it twice.
+    done.add(v.id);
+    if (!config.dryRun) saveDone(profile.name, date, done);
+    const now = nowIn(config.timezone);
+    const wait = (v.hour * 60 + v.minute - now.hour * 60 - now.minute) * 60_000;
     if (wait > 0 && !config.dryRun) await sleep(wait);
     results.push(await runVisit(v).catch((e) => {
       log(`✖ ${v.id}: ${e.message}`);
       return { visit: v, status: 'crashed', error: e.message };
     }));
   }
-  if (due.length) summary(results);
+  if (results.length) summary(results);
 } else {
   console.log('Usage: node src/run.js [--profile=profiles/x.yaml] --plan [--date=YYYY-MM-DD] | --now [--scenario=id] | --hour');
 }

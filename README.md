@@ -51,13 +51,13 @@ With `catalog: auto` products are read from the site (Shopify `/products.json`, 
 | `npm run test-email` | Sends one real test email to your support address |
 | `npm run plan` | Today's visits (deterministic per date) |
 | `HEADLESS=false npm run visit -- --scenario=<id>` | One visit now, in a visible browser |
-| `npm run hourly` | Runs the visits planned for the current hour (what the scheduler calls) |
+| `npm run hourly` | Runs the visits due now, plus any missed earlier today (what the scheduler calls) |
 | `npm run discover -- --url=<site>` | Lists the products the agent would find |
 
 Add `--profile=profiles/x.yaml` to any command to use a profile other than `PROFILE` in `.env`.
 
 ## Scheduling
-- **GitHub Actions (default):** `.github/workflows/visitors.yml` fires hourly and exits right away outside your active hours. In your copy of the repo, set the variable `PROFILE` and the secret `ANTHROPIC_API_KEY` (plus `SMTP_*`, `SENDER_DOMAIN`, `STORE_PASSWORD` if used). You can run a single scenario from the Actions tab.
+- **GitHub Actions (default):** `.github/workflows/visitors.yml` fires twice an hour and exits right away when nothing is due. GitHub can delay or skip scheduled runs, so each run also catches up on visits missed earlier that day; some may arrive after your active hours. In your copy of the repo, set the variable `PROFILE` and the secret `ANTHROPIC_API_KEY` (plus `SMTP_*`, `SENDER_DOMAIN`, `STORE_PASSWORD` if used). You can run a single scenario from the Actions tab.
 - **Claude scheduled task (experimental):** see step 3B in `.claude/skills/visitor-setup/SKILL.md`.
 
 Each run prints `SUMMARY profile=… planned=… sent=… failed=…` and logs every visit to `state/runs.jsonl`. Failure screenshots are saved in `state/`. An hour where every visit failed exits non-zero, so GitHub shows the run as failed and emails you.

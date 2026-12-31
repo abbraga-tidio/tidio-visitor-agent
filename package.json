@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test test/*.test.js",
     "plan": "node src/run.js --plan",
     "visit": "node src/run.js --now",
     "hourly": "node src/run.js --hour",

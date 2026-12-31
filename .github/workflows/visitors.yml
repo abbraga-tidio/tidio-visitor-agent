@@ -1,17 +1,22 @@
 name: Simulated visitors
 
-# Fires every hour; the profile decides which hours actually have visits (outside them the run ends in seconds).
+# Fires twice an hour; the profile decides when visits happen (with nothing due, the run ends in seconds).
+# GitHub may delay or skip scheduled runs, so each run also catches up on visits missed earlier that day.
 # Setup: repo Settings → Secrets and variables → Actions
 #   Variables: PROFILE = profiles/<your-profile>.yaml
 #   Secrets:   ANTHROPIC_API_KEY (+ SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SENDER_DOMAIN if email is on; STORE_PASSWORD if needed)
 on:
   schedule:
-    - cron: '2 * * * *'
+    - cron: '13,43 * * * *'
   workflow_dispatch:
     inputs:
       scenario:
-        description: 'Run one visit now with this scenario id (blank = run this hour''s plan)'
+        description: 'Run one visit now with this scenario id (blank = run the visits due now)'
         required: false
+
+# One scheduled run at a time, so two runs never pick up the same visit.
+concurrency:
+  group: ${{ github.event.inputs.scenario && github.run_id || 'scheduled-visits' }}
 
 jobs:
   visit:
@@ -24,7 +29,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
       - run: npm ci
-      - name: Any visits this hour?
+      - uses: actions/cache/restore@v4      # which of today's visits already started
+        with:
+          path: state/done-*.json
+          key: done-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: done-
+      - name: Any visits due?
         id: due
         run: |
           if [ -n "${{ github.event.inputs.scenario }}" ]; then echo "count=1" >> "$GITHUB_OUTPUT"; exit 0; fi
@@ -55,6 +65,11 @@ jobs:
           else
             node src/run.js --hour
           fi
+      - uses: actions/cache/save@v4         # also after a failure, so visits are never repeated
+        if: always() && steps.due.outputs.count != '0' && !github.event.inputs.scenario
+        with:
+          path: state/done-*.json
+          key: done-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: always() && steps.due.outputs.count != '0'
         with:
